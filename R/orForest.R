@@ -62,30 +62,42 @@ or_forest <- function(model,
                       level = 0.95,
                       drop_intercept = TRUE,
                       interaction_terms = NULL) {
+
+  #extracts coefficient table from the fitted model
+  #summary(model)$coefficients returns a matrix with rows = terms
+  #and columns that contain Estimate, Std. Error, and p values
   sum_obj <- summary(model)$coefficients
-  beta <- sum_obj[, "Estimate"]
-  se   <- sum_obj[, "Std. Error"]
-  pval <- sum_obj[, "Pr(>|z|)"]
+  beta <- sum_obj[, "Estimate"]   #log-odds coefficients
+  se   <- sum_obj[, "Std. Error"] #standard errors of coefficients
+  pval <- sum_obj[, "Pr(>|z|)"]   #Wald test p values
   term_names <- rownames(sum_obj)
 
+  #computing Wald CIs on the log-odds scale
   alpha <- 1 - level
-  z_crit <- qnorm(1 - alpha / 2)
+  z_crit <- stats::qnorm(1 - alpha / 2)
 
   lower_logit <- beta - z_crit * se
   upper_logit <- beta + z_crit * se
 
+  #converting log-odds results into odds ratios results by
+  #exponentiating beta and CIs
   odds_ratio <- exp(beta)
   ci_low <- exp(lower_logit)
   ci_high <- exp(upper_logit)
 
+  #identifying interaction terms
+  #in R model matrices, interactions appear with ":" in coefficient names
+  #users can optionally override the detection by providing interaction_terms
   if (is.null(interaction_terms)) {
     is_interaction <- grepl(":", term_names)
   } else {
-    is_interaction <- term_names %in% interaction_terms
+    is_interaction <- term_names %in% interaction_terms   #treat any ma
   }
 
+  #labels each coefficient as "main" or "interaction" for the table/plot
   term_type <- ifelse(is_interaction, "interaction", "main")
 
+  #assembling the results table
   results <- data.frame(
     term = term_names,
     odds_ratio = odds_ratio,
@@ -96,12 +108,17 @@ or_forest <- function(model,
     stringsAsFactors = FALSE
   )
 
+  #removing the intercept because it's rarely interpreted as an OR
   if (drop_intercept){
     results <- results[results$term != "(Intercept)", , drop = FALSE]
   }
 
+  #reordering terms so the plot goes in same order as table
   results$term <- factor(results$term, levels = rev(results$term))
 
+  #creation of the forest plot
+  #plotting OR on a log10 scale with a reference line at OR=1
+  #error bars show the CIs; points show the OR estimate
   forest_plot <- ggplot2::ggplot(
     results,
     ggplot2::aes(x = odds_ratio, y = term)
@@ -121,6 +138,7 @@ or_forest <- function(model,
     ) +
     ggplot2::theme_bw()
 
+  #finally returns both outputs into a single object
   list(
     table = results,
     plot = forest_plot
