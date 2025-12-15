@@ -91,7 +91,7 @@ or_forest <- function(model,
   if (is.null(interaction_terms)) {
     is_interaction <- grepl(":", term_names)
   } else {
-    is_interaction <- term_names %in% interaction_terms   #treat any ma
+    is_interaction <- term_names %in% interaction_terms
   }
 
   #labels each coefficient as "main" or "interaction" for the table/plot
@@ -134,8 +134,8 @@ or_forest <- function(model,
       x = "Odds Ratio (log scale)",
       y = NULL,
       colour = "Term type",
-      title = "Odds Ratios and 95% Confidence Intervals"
-    ) +
+      title = paste0("Odds Ratios and", round(100*level), "% Confidence Intervals"
+    )) +
     ggplot2::theme_bw()
 
   #finally returns both outputs into a single object
